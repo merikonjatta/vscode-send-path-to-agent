@@ -1,0 +1,41 @@
+{
+  "name": "send-path-to-herdr",
+  "displayName": "Send Path to Herdr",
+  "description": "Send the active file's path, with optional line range, to a herdr agent pane.",
+  "version": "0.0.1",
+  "publisher": "local",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.130.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "sendPathToHerdr.sendPath",
+        "title": "Send path to herdr"
+      }
+    ],
+    "configuration": {
+      "title": "Send Path to Herdr",
+      "properties": {
+        "sendPathToHerdr.herdrPath": {
+          "type": "string",
+          "default": "herdr",
+          "description": "Path to the herdr executable. Set an absolute path if VS Code cannot resolve it from PATH."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "vsce package --allow-missing-repository --skip-license -o send-path-to-herdr.vsix",
+    "install": "npm run build && \"/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code\" --install-extension send-path-to-herdr.vsix --force"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.125.0",
+    "@vscode/vsce": "^3.9.2"
+  }
+}
