@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const execFileAsync = promisify(execFile);
 
-const ITERM_BUNDLE_ID = 'com.googlecode.iterm2';
+const EXEC_TIMEOUT_MS = 5000;
 
 function herdrBinary() {
 	return vscode.workspace.getConfiguration('sendPathToHerdr').get('herdrPath') || 'herdr';
@@ -26,14 +26,26 @@ async function herdr(args) {
 	const binary = herdrBinary();
 	let stdout;
 	try {
-		({ stdout } = await execFileAsync(binary, args));
+		({ stdout } = await execFileAsync(binary, args, { timeout: EXEC_TIMEOUT_MS }));
 	} catch (err) {
 		if (err.code === 'ENOENT') {
 			throw new Error(`herdr not found at "${binary}". Set sendPathToHerdr.herdrPath.`);
 		}
+		if (err.killed) {
+			throw new Error(`herdr ${args.join(' ')} timed out.`);
+		}
 		throw new Error(`herdr ${args.join(' ')} failed: ${herdrErrorMessage(err)}`);
 	}
-	return stdout.trim() ? JSON.parse(stdout).result : null;
+	if (!stdout.trim()) {
+		return null;
+	}
+	try {
+		return JSON.parse(stdout).result;
+	} catch {
+		// Most likely herdrPath points at something that is not herdr, so echo back
+		// enough of the output to make that obvious.
+		throw new Error(`herdr ${args.join(' ')} returned unexpected output: ${stdout.trim().slice(0, 200)}`);
+	}
 }
 
 function realpath(dir) {
@@ -52,24 +64,76 @@ function isAtOrUnder(dir, root) {
 	return dir === root || dir.startsWith(root + path.sep);
 }
 
+// Returns { agent, dir }, dir being the agent's resolved directory so the caller can
+// compare it against the workspace root without resolving it a second time.
 function pickAgent(agents, workspaceRoot) {
+	const resolved = agents.map((agent) => {
+		const dir = agentDir(agent);
+		return { agent, dir: dir ? realpath(dir) : null };
+	});
+
 	const inWorkspace = workspaceRoot
-		? agents.filter((agent) => {
-				const dir = agentDir(agent);
-				return dir && isAtOrUnder(realpath(dir), workspaceRoot);
-			})
+		? resolved.filter((entry) => entry.dir && isAtOrUnder(entry.dir, workspaceRoot))
 		: [];
-	const candidates = inWorkspace.length ? inWorkspace : agents;
+	const candidates = inWorkspace.length ? inWorkspace : resolved;
 
 	// A focused pane is the one last looked at in herdr, which beats any inferred
 	// ordering. Otherwise fall back to state_change_seq, herdr's own recency counter;
 	// it only moves when an agent changes status, so ties keep herdr's list order.
 	return (
-		candidates.find((agent) => agent.focused) ||
-		candidates.reduce((best, agent) =>
-			(agent.state_change_seq ?? 0) > (best.state_change_seq ?? 0) ? agent : best
+		candidates.find((entry) => entry.agent.focused) ||
+		candidates.reduce((best, entry) =>
+			(entry.agent.state_change_seq ?? 0) > (best.agent.state_change_seq ?? 0) ? entry : best
 		)
 	);
+}
+
+// A pane's shell is a descendant of the terminal emulator that launched herdr
+// (shell -> herdr server -> herdr client -> the emulator's own shell chain), so the
+// nearest ancestor running out of an .app bundle is the window to raise.
+async function terminalApp(paneId) {
+	const info = await herdr(['pane', 'process-info', '--pane', paneId]);
+
+	const { stdout } = await execFileAsync('ps', ['-Ao', 'pid=,ppid=,comm='], {
+		timeout: EXEC_TIMEOUT_MS
+	});
+	const parents = new Map();
+	const commands = new Map();
+	for (const line of stdout.split('\n')) {
+		const columns = line.match(/^\s*(\d+)\s+(\d+)\s+(.+)$/);
+		if (columns) {
+			parents.set(Number(columns[1]), Number(columns[2]));
+			commands.set(Number(columns[1]), columns[3]);
+		}
+	}
+
+	let pid = info?.process_info?.shell_pid;
+	while (pid > 1) {
+		const bundle = commands.get(pid)?.match(/^(.+\.app)\/Contents\/MacOS\//);
+		if (bundle) {
+			return bundle[1];
+		}
+		pid = parents.get(pid);
+	}
+	return null;
+}
+
+// Raising the window relies on `open` and .app bundles, so elsewhere the send stands on
+// its own and the user switches to their terminal themselves.
+async function raiseTerminal(paneId) {
+	if (process.platform !== 'darwin') {
+		return;
+	}
+
+	const app = await terminalApp(paneId);
+	if (!app) {
+		throw new Error('Could not tell which terminal app herdr is running in.');
+	}
+	try {
+		await execFileAsync('open', ['-a', app], { timeout: EXEC_TIMEOUT_MS });
+	} catch {
+		throw new Error(`Could not raise ${path.basename(app)}.`);
+	}
 }
 
 function lineSuffix(selection) {
@@ -105,14 +169,13 @@ async function sendPath() {
 			return;
 		}
 
-		const agent = pickAgent(agents, workspaceRoot);
+		const { agent, dir } = pickAgent(agents, workspaceRoot);
 
 		// A workspace-relative path only resolves for an agent standing in that exact
 		// directory. A subdirectory agent or a cross-workspace fallback gets an
 		// absolute path instead, so what it receives is always resolvable.
-		const dir = agentDir(agent);
 		const filePath =
-			folder && dir && realpath(dir) === workspaceRoot
+			folder && dir === workspaceRoot
 				? path.relative(folder.uri.fsPath, uri.fsPath)
 				: uri.fsPath;
 
@@ -121,11 +184,7 @@ async function sendPath() {
 		await herdr(['pane', 'send-text', agent.pane_id, `${filePath}${lineSuffix(editor.selection)} `]);
 		await herdr(['agent', 'focus', agent.pane_id]);
 
-		try {
-			await execFileAsync('open', ['-b', ITERM_BUNDLE_ID]);
-		} catch {
-			throw new Error(`Could not raise iTerm2 (${ITERM_BUNDLE_ID}).`);
-		}
+		await raiseTerminal(agent.pane_id);
 	} catch (err) {
 		vscode.window.showErrorMessage(err.message);
 	}
