@@ -1,20 +1,29 @@
 # Send Path to Herdr
 
-Command: Send path to herdr (`sendPathToHerdr.sendPath`)
+Provides a single command: Send path to herdr (`sendPathToHerdr.sendPath`).
 
-Sends the active file's path to a [herdr](https://github.com/) agent pane.
+Sends the active file's path to a [herdr](https://herdr.dev/) agent pane.
 
-The target agent gets focused in herdr afterwards.
+You can bind a key to it:
 
-If there are multiple agents exist in herdr, the ones working in the same directory as VS Code are prioritized.
+```json
+{
+  "key": "shift+f1",
+  "command": "sendPathToHerdr.sendPath"
+}
+```
 
-If on MacOS, it then brings the terminal app to the front.
-
-If no file path is discernible (non-file editor etc), the command does nothing.
+Behavior:
+- If no file path is discernible (non-file editor etc), the command does nothing.
+- If multiple agents exist in herdr, the ones working in the same directory as VS Code are prioritized.
+- The target agent gets focus in herdr.
+- If on MacOS, it then tries to bring your terminal app to the front.
 
 ## Install from source
 
-`npm run install`, then reload your VS Code window.
+`npm i && npm run install`, then reload your VS Code window.
+
+Or `npm i && npm run build`, then install the vsix file manually.
 
 ## Settings
 
