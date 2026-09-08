@@ -151,40 +151,63 @@ function lineSuffix(selection) {
 	return start === end ? `:${start}` : `:${start}-${end}`;
 }
 
-async function sendPath() {
-	const editor = vscode.window.activeTextEditor;
+// Returns { agent, text }, the agent a send would target and the exact text it would
+// receive, or null when the active editor has no path to send.
+async function resolveSend() {
+	let editor = vscode.window.activeTextEditor;
 	if (!editor || editor.document.uri.scheme !== 'file') {
-		return;
+		return null;
 	}
 
-	const uri = editor.document.uri;
-	const folder = vscode.workspace.getWorkspaceFolder(uri);
-	const workspaceRoot = folder ? realpath(folder.uri.fsPath) : null;
+	let uri = editor.document.uri;
+	let folder = vscode.workspace.getWorkspaceFolder(uri);
+	let workspaceRoot = folder ? realpath(folder.uri.fsPath) : null;
 
+	let result = await herdr(['agent', 'list']);
+	let agents = result?.agents ?? [];
+	if (!agents.length) {
+		throw new Error('No agents in herdr.');
+	}
+
+	let { agent, dir } = pickAgent(agents, workspaceRoot);
+
+	// A workspace-relative path only resolves for an agent standing in that exact
+	// directory. A subdirectory agent or a cross-workspace fallback gets an
+	// absolute path instead, so what it receives is always resolvable.
+	let filePath =
+		folder && dir === workspaceRoot
+			? path.relative(folder.uri.fsPath, uri.fsPath)
+			: uri.fsPath;
+
+	// Trailing space so successive sends stay readable and do not run into the
+	// prompt typed after them.
+	return { agent, text: `${filePath}${lineSuffix(editor.selection)} ` };
+}
+
+async function sendPath() {
 	try {
-		const result = await herdr(['agent', 'list']);
-		const agents = result?.agents ?? [];
-		if (!agents.length) {
-			vscode.window.showErrorMessage('No agents in herdr.');
+		let send = await resolveSend();
+		if (!send) {
 			return;
 		}
 
-		const { agent, dir } = pickAgent(agents, workspaceRoot);
+		await herdr(['pane', 'send-text', send.agent.pane_id, send.text]);
+		await herdr(['agent', 'focus', send.agent.pane_id]);
 
-		// A workspace-relative path only resolves for an agent standing in that exact
-		// directory. A subdirectory agent or a cross-workspace fallback gets an
-		// absolute path instead, so what it receives is always resolvable.
-		const filePath =
-			folder && dir === workspaceRoot
-				? path.relative(folder.uri.fsPath, uri.fsPath)
-				: uri.fsPath;
+		await raiseTerminal(send.agent.pane_id);
+	} catch (err) {
+		vscode.window.showErrorMessage(err.message);
+	}
+}
 
-		// Trailing space so successive sends stay readable and do not run into the
-		// prompt typed after them.
-		await herdr(['pane', 'send-text', agent.pane_id, `${filePath}${lineSuffix(editor.selection)} `]);
-		await herdr(['agent', 'focus', agent.pane_id]);
+async function copyPath() {
+	try {
+		let send = await resolveSend();
+		if (!send) {
+			return;
+		}
 
-		await raiseTerminal(agent.pane_id);
+		await vscode.env.clipboard.writeText(send.text);
 	} catch (err) {
 		vscode.window.showErrorMessage(err.message);
 	}
@@ -192,7 +215,8 @@ async function sendPath() {
 
 function activate(context) {
 	context.subscriptions.push(
-		vscode.commands.registerCommand('sendPathToHerdr.sendPath', sendPath)
+		vscode.commands.registerCommand('sendPathToHerdr.sendPath', sendPath),
+		vscode.commands.registerCommand('sendPathToHerdr.copyPath', copyPath)
 	);
 }
 

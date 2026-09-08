@@ -17,6 +17,10 @@
       {
         "command": "sendPathToHerdr.sendPath",
         "title": "Send path to herdr"
+      },
+      {
+        "command": "sendPathToHerdr.copyPath",
+        "title": "Copy path for herdr"
       }
     ],
     "configuration": {

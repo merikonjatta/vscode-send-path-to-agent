@@ -1,10 +1,13 @@
 # Send Path to Herdr
 
-Provides a single command: Send path to herdr (`sendPathToHerdr.sendPath`).
-
 Sends the active file's path to a [herdr](https://herdr.dev/) agent pane.
 
-You can bind a key to it:
+Provides two commands:
+
+- Send path to herdr (`sendPathToHerdr.sendPath`)
+- Copy path for herdr (`sendPathToHerdr.copyPath`)
+
+You can bind keys to them:
 
 ```json
 {
@@ -14,10 +17,10 @@ You can bind a key to it:
 ```
 
 Behavior:
-- If no file path is discernible (non-file editor etc), the command does nothing.
+- If no file path is discernible (non-file editor etc), the commands do nothing.
 - If multiple agents exist in herdr, the ones working in the same directory as VS Code are prioritized.
-- The target agent gets focus in herdr.
-- If on MacOS, it then tries to bring your terminal app to the front.
+- On a send, the target agent gets focus in herdr, and on MacOS the extension then
+  tries to bring your terminal app to the front.
 
 ## Install from source
 
