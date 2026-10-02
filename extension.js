@@ -8,6 +8,10 @@ const execFileAsync = promisify(execFile);
 
 const EXEC_TIMEOUT_MS = 5000;
 
+// User-profile files (keybindings.json, settings.json, snippets) are served over
+// vscode-userdata rather than file, but on desktop their fsPath is still the real path.
+let SENDABLE_SCHEMES = ['file', 'vscode-userdata'];
+
 function herdrBinary() {
 	return vscode.workspace.getConfiguration('sendPathToHerdr').get('herdrPath') || 'herdr';
 }
@@ -155,7 +159,7 @@ function lineSuffix(selection) {
 // receive, or null when the active editor has no path to send.
 async function resolveSend() {
 	let editor = vscode.window.activeTextEditor;
-	if (!editor || editor.document.uri.scheme !== 'file') {
+	if (!editor || !SENDABLE_SCHEMES.includes(editor.document.uri.scheme)) {
 		return null;
 	}
 
