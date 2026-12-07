@@ -1,7 +1,7 @@
 {
   "name": "send-path-to-agent",
   "displayName": "Send Path to Agent",
-  "description": "Send the active file's path, with optional line range, to a herdr agent pane.",
+  "description": "Send the active file's path, with optional line range, to an agent pane in herdr or Rex.",
   "version": "0.0.1",
   "publisher": "local",
   "license": "MIT",
@@ -26,10 +26,40 @@
     "configuration": {
       "title": "Send Path to Agent",
       "properties": {
+        "sendPathToAgent.backend": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "herdr",
+            "rex"
+          ],
+          "enumDescriptions": [
+            "Rex if its server is running, otherwise herdr.",
+            "Always herdr.",
+            "Always Rex."
+          ],
+          "default": "auto",
+          "description": "Where to look for agents."
+        },
         "sendPathToAgent.herdrPath": {
           "type": "string",
           "default": "herdr",
           "description": "Path to the herdr executable. Set an absolute path if VS Code cannot resolve it from PATH."
+        },
+        "sendPathToAgent.rexPath": {
+          "type": "string",
+          "default": "rex",
+          "description": "Path to the rex executable. Set an absolute path if VS Code cannot resolve it from PATH."
+        },
+        "sendPathToAgent.rexAgentApps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "claude-code"
+          ],
+          "description": "App names that mark a Rex terminal as an agent, as programs report them in their status."
         }
       }
     }

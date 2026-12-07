@@ -28,7 +28,9 @@ async function runJson(name, args, describeError) {
 		({ stdout } = await exec(file, args));
 	} catch (err) {
 		if (err.code === 'ENOENT') {
-			throw new Error(`${name} not found at "${file}". Set sendPathToAgent.${name}Path.`);
+			throw Object.assign(new Error(`${name} not found at "${file}". Set sendPathToAgent.${name}Path.`), {
+				code: 'ENOENT'
+			});
 		}
 		if (err.killed) {
 			throw new Error(`${name} ${args.join(' ')} timed out.`);

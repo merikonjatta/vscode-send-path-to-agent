@@ -1,6 +1,7 @@
 # Send Path to Agent
 
-Sends the active file's path to a [herdr](https://herdr.dev/) agent pane.
+Sends the active file's path to an agent pane in [herdr](https://herdr.dev/) or
+[Rex](https://www.superlogical.com/rex/).
 
 Provides two commands:
 
@@ -18,9 +19,19 @@ You can bind keys to them:
 
 Behavior:
 - If no file path is discernible (non-file editor etc), the commands do nothing.
-- If multiple agents exist in herdr, the ones working in the same directory as VS Code are prioritized.
-- On a send, the target agent gets focus in herdr, and on MacOS the extension then
+- Rex is used if its server is running, herdr otherwise. Set `sendPathToAgent.backend` to pick one.
+- If multiple agents exist, the ones working in the same directory as VS Code are prioritized.
+- On a send, the target agent gets focus, and on MacOS the extension then
   tries to bring your terminal app to the front.
+
+### Rex
+
+Rex has no notion of an agent, so a terminal counts as one when the program running in it
+reports its status under one of the app names in `sendPathToAgent.rexAgentApps`.
+Claude Code reports as `claude-code`.
+
+To have the Rex app switch to the agent's session after a send, turn on Remote Control
+in its settings. Without it, the path is still sent, but the send ends with an error.
 
 ## Install from source
 
@@ -30,5 +41,9 @@ Or `npm i && npm run build`, then install the vsix file manually.
 
 ## Settings
 
+- `sendPathToAgent.backend` (default `auto`) — `auto`, `herdr` or `rex`.
 - `sendPathToAgent.herdrPath` (default `herdr`) — set an absolute path if VS Code
   cannot resolve it from `PATH`.
+- `sendPathToAgent.rexPath` (default `rex`) — same, for rex.
+- `sendPathToAgent.rexAgentApps` (default `["claude-code"]`) — app names that mark a
+  Rex terminal as an agent.

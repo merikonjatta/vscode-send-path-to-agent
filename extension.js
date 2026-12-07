@@ -1,11 +1,24 @@
 const vscode = require('vscode');
 const fs = require('node:fs');
 const path = require('node:path');
+const cli = require('./cli');
 const herdr = require('./herdr');
+const rex = require('./rex');
 
 // User-profile files (keybindings.json, settings.json, snippets) are served over
 // vscode-userdata rather than file, but on desktop their fsPath is still the real path.
 let SENDABLE_SCHEMES = ['file', 'vscode-userdata'];
+
+async function backend() {
+	let choice = cli.setting('backend');
+	if (choice === 'herdr') {
+		return herdr;
+	}
+	if (choice === 'rex') {
+		return rex;
+	}
+	return (await rex.isRunning()) ? rex : herdr;
+}
 
 function realpath(dir) {
 	try {
@@ -52,8 +65,9 @@ function lineSuffix(selection) {
 	return start === end ? `:${start}` : `:${start}-${end}`;
 }
 
-// Returns { agent, text }, the agent a send would target and the exact text it would
-// receive, or null when the active editor has no path to send.
+// Returns { backend, agent, text }: the agent a send would target, the backend it lives
+// in, and the exact text it would receive. Returns null when the active editor has no
+// path to send.
 async function resolveSend() {
 	let editor = vscode.window.activeTextEditor;
 	if (!editor || !SENDABLE_SCHEMES.includes(editor.document.uri.scheme)) {
@@ -64,9 +78,10 @@ async function resolveSend() {
 	let folder = vscode.workspace.getWorkspaceFolder(uri);
 	let workspaceRoot = folder ? realpath(folder.uri.fsPath) : null;
 
-	let agents = await herdr.listAgents();
+	let target = await backend();
+	let agents = await target.listAgents();
 	if (!agents.length) {
-		throw new Error('No agents in herdr.');
+		throw new Error(`No agents in ${target.name}.`);
 	}
 
 	let { agent, dir } = pickAgent(agents, workspaceRoot);
@@ -81,7 +96,7 @@ async function resolveSend() {
 
 	// Trailing space so successive sends stay readable and do not run into the
 	// prompt typed after them.
-	return { agent, text: `${filePath}${lineSuffix(editor.selection)} ` };
+	return { backend: target, agent, text: `${filePath}${lineSuffix(editor.selection)} ` };
 }
 
 async function sendPath() {
@@ -91,8 +106,8 @@ async function sendPath() {
 			return;
 		}
 
-		await herdr.send(send.agent, send.text);
-		await herdr.show(send.agent);
+		await send.backend.send(send.agent, send.text);
+		await send.backend.show(send.agent);
 	} catch (err) {
 		vscode.window.showErrorMessage(err.message);
 	}
