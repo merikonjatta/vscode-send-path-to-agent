@@ -1,6 +1,6 @@
 {
-  "name": "send-path-to-herdr",
-  "displayName": "Send Path to Herdr",
+  "name": "send-path-to-agent",
+  "displayName": "Send Path to Agent",
   "description": "Send the active file's path, with optional line range, to a herdr agent pane.",
   "version": "0.0.1",
   "publisher": "local",
@@ -15,18 +15,18 @@
   "contributes": {
     "commands": [
       {
-        "command": "sendPathToHerdr.sendPath",
-        "title": "Send path to herdr"
+        "command": "sendPathToAgent.sendPath",
+        "title": "Send path to agent"
       },
       {
-        "command": "sendPathToHerdr.copyPath",
-        "title": "Copy path for herdr"
+        "command": "sendPathToAgent.copyPath",
+        "title": "Copy path for agent"
       }
     ],
     "configuration": {
-      "title": "Send Path to Herdr",
+      "title": "Send Path to Agent",
       "properties": {
-        "sendPathToHerdr.herdrPath": {
+        "sendPathToAgent.herdrPath": {
           "type": "string",
           "default": "herdr",
           "description": "Path to the herdr executable. Set an absolute path if VS Code cannot resolve it from PATH."
@@ -35,8 +35,8 @@
     }
   },
   "scripts": {
-    "build": "vsce package --allow-missing-repository --skip-license -o send-path-to-herdr.vsix",
-    "install": "npm run build && \"/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code\" --install-extension send-path-to-herdr.vsix --force"
+    "build": "vsce package --allow-missing-repository --skip-license -o send-path-to-agent.vsix",
+    "install": "npm run build && \"/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code\" --install-extension send-path-to-agent.vsix --force"
   },
   "devDependencies": {
     "@types/vscode": "^1.125.0",

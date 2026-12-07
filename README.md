@@ -1,18 +1,18 @@
-# Send Path to Herdr
+# Send Path to Agent
 
 Sends the active file's path to a [herdr](https://herdr.dev/) agent pane.
 
 Provides two commands:
 
-- Send path to herdr (`sendPathToHerdr.sendPath`)
-- Copy path for herdr (`sendPathToHerdr.copyPath`)
+- Send path to agent (`sendPathToAgent.sendPath`)
+- Copy path for agent (`sendPathToAgent.copyPath`)
 
 You can bind keys to them:
 
 ```json
 {
   "key": "shift+f1",
-  "command": "sendPathToHerdr.sendPath"
+  "command": "sendPathToAgent.sendPath"
 }
 ```
 
@@ -30,5 +30,5 @@ Or `npm i && npm run build`, then install the vsix file manually.
 
 ## Settings
 
-- `sendPathToHerdr.herdrPath` (default `herdr`) — set an absolute path if VS Code
+- `sendPathToAgent.herdrPath` (default `herdr`) — set an absolute path if VS Code
   cannot resolve it from `PATH`.

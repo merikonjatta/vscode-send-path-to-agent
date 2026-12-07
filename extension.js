@@ -13,7 +13,7 @@ const EXEC_TIMEOUT_MS = 5000;
 let SENDABLE_SCHEMES = ['file', 'vscode-userdata'];
 
 function herdrBinary() {
-	return vscode.workspace.getConfiguration('sendPathToHerdr').get('herdrPath') || 'herdr';
+	return vscode.workspace.getConfiguration('sendPathToAgent').get('herdrPath') || 'herdr';
 }
 
 function herdrErrorMessage(err) {
@@ -33,7 +33,7 @@ async function herdr(args) {
 		({ stdout } = await execFileAsync(binary, args, { timeout: EXEC_TIMEOUT_MS }));
 	} catch (err) {
 		if (err.code === 'ENOENT') {
-			throw new Error(`herdr not found at "${binary}". Set sendPathToHerdr.herdrPath.`);
+			throw new Error(`herdr not found at "${binary}". Set sendPathToAgent.herdrPath.`);
 		}
 		if (err.killed) {
 			throw new Error(`herdr ${args.join(' ')} timed out.`);
@@ -219,8 +219,8 @@ async function copyPath() {
 
 function activate(context) {
 	context.subscriptions.push(
-		vscode.commands.registerCommand('sendPathToHerdr.sendPath', sendPath),
-		vscode.commands.registerCommand('sendPathToHerdr.copyPath', copyPath)
+		vscode.commands.registerCommand('sendPathToAgent.sendPath', sendPath),
+		vscode.commands.registerCommand('sendPathToAgent.copyPath', copyPath)
 	);
 }
 
