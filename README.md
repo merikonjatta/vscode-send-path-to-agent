@@ -31,7 +31,7 @@ reports its status under one of the app names in `sendPathToAgent.rexAgentApps`.
 Claude Code reports as `claude-code`.
 
 To have the Rex app switch to the agent's session after a send, turn on Remote Control
-in its settings. Without it, the path is still sent, but the send ends with an error.
+in its settings. Without it, the path is still sent, but Rex stays on its current session.
 
 ## Install from source
 

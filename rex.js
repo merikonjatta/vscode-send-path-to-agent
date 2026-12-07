@@ -69,9 +69,11 @@ async function show(agent) {
 		}
 	}
 
-	// The Rex app refuses this unless Remote Control is on in its settings, so it comes
-	// last and focusing and raising still happen without it.
-	await rex(['do', 'session.select', `session_id=${agent.sessionId}`]);
+	// The Rex app refuses this unless Remote Control is on in its settings. Any failure
+	// only leaves Rex on its current session, so it is not reported.
+	try {
+		await rex(['do', 'session.select', `session_id=${agent.sessionId}`]);
+	} catch {}
 }
 
 module.exports = { name: 'Rex', isRunning, listAgents, send, show };
