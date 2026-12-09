@@ -119,17 +119,20 @@ async function sendPath() {
 }
 
 async function copyPath() {
-	try {
-		let file = activeFile();
-		if (!file) {
-			return;
-		}
-
-		let { dir } = await findAgent(file.workspaceRoot);
-		await vscode.env.clipboard.writeText(pathText(file, dir));
-	} catch (err) {
-		vscode.window.showErrorMessage(err.message);
+	let file = activeFile();
+	if (!file) {
+		return;
 	}
+
+	let dir;
+	try {
+		({ dir } = await findAgent(file.workspaceRoot));
+	} catch {
+		// Copying needs no agent, so without one the path is written for an agent at
+		// the workspace root.
+		dir = file.workspaceRoot;
+	}
+	await vscode.env.clipboard.writeText(pathText(file, dir));
 }
 
 function activate(context) {

@@ -21,6 +21,7 @@ Behavior:
 - If no file path is discernible (non-file editor etc), the commands do nothing.
 - Rex is used if its server is running, herdr otherwise. Set `sendPathToAgent.backend` to pick one.
 - If multiple agents exist, the ones working in the same directory as VS Code are prioritized.
+- If no agent can be found, copying still works and gives the path as seen from the workspace root.
 - On a send, the target agent gets focus, and on MacOS the extension then
   tries to bring your terminal app to the front.
 
