@@ -65,49 +65,54 @@ function lineSuffix(selection) {
 	return start === end ? `:${start}` : `:${start}-${end}`;
 }
 
-// Returns { backend, agent, text }: the agent a send would target, the backend it lives
-// in, and the exact text it would receive. Returns null when the active editor has no
-// path to send.
-async function resolveSend() {
+// Returns null when the active editor has no path to send.
+function activeFile() {
 	let editor = vscode.window.activeTextEditor;
 	if (!editor || !SENDABLE_SCHEMES.includes(editor.document.uri.scheme)) {
 		return null;
 	}
 
-	let uri = editor.document.uri;
-	let folder = vscode.workspace.getWorkspaceFolder(uri);
-	let workspaceRoot = folder ? realpath(folder.uri.fsPath) : null;
+	let folder = vscode.workspace.getWorkspaceFolder(editor.document.uri);
+	return { editor, folder, workspaceRoot: folder ? realpath(folder.uri.fsPath) : null };
+}
 
+// Returns { backend, agent, dir } for the agent the path should go to.
+async function findAgent(workspaceRoot) {
 	let target = await backend();
 	let agents = await target.listAgents();
 	if (!agents.length) {
 		throw new Error(`No agents in ${target.name}.`);
 	}
+	return { backend: target, ...pickAgent(agents, workspaceRoot) };
+}
 
-	let { agent, dir } = pickAgent(agents, workspaceRoot);
+// Returns the exact text an agent standing in agentDir should receive.
+function pathText({ editor, folder, workspaceRoot }, agentDir) {
+	let uri = editor.document.uri;
 
 	// A workspace-relative path only resolves for an agent standing in that exact
 	// directory. A subdirectory agent or a cross-workspace fallback gets an
 	// absolute path instead, so what it receives is always resolvable.
 	let filePath =
-		folder && dir === workspaceRoot
+		folder && agentDir === workspaceRoot
 			? path.relative(folder.uri.fsPath, uri.fsPath)
 			: uri.fsPath;
 
 	// Trailing space so successive sends stay readable and do not run into the
 	// prompt typed after them.
-	return { backend: target, agent, text: `${filePath}${lineSuffix(editor.selection)} ` };
+	return `${filePath}${lineSuffix(editor.selection)} `;
 }
 
 async function sendPath() {
 	try {
-		let send = await resolveSend();
-		if (!send) {
+		let file = activeFile();
+		if (!file) {
 			return;
 		}
 
-		await send.backend.send(send.agent, send.text);
-		await send.backend.show(send.agent);
+		let { backend: target, agent, dir } = await findAgent(file.workspaceRoot);
+		await target.send(agent, pathText(file, dir));
+		await target.show(agent);
 	} catch (err) {
 		vscode.window.showErrorMessage(err.message);
 	}
@@ -115,12 +120,13 @@ async function sendPath() {
 
 async function copyPath() {
 	try {
-		let send = await resolveSend();
-		if (!send) {
+		let file = activeFile();
+		if (!file) {
 			return;
 		}
 
-		await vscode.env.clipboard.writeText(send.text);
+		let { dir } = await findAgent(file.workspaceRoot);
+		await vscode.env.clipboard.writeText(pathText(file, dir));
 	} catch (err) {
 		vscode.window.showErrorMessage(err.message);
 	}
