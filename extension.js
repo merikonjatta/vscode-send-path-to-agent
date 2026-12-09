@@ -17,7 +17,15 @@ async function pickBackend() {
 	if (choice === 'rex') {
 		return rex;
 	}
-	return (await rex.isRunning()) ? rex : herdr;
+	if (await rex.isRunning()) {
+		return rex;
+	}
+	if (await herdr.isRunning()) {
+		return herdr;
+	}
+	throw new Error(
+		'Found no running herdr or Rex. If one is running, set sendPathToAgent.herdrPath or sendPathToAgent.rexPath to its CLI.'
+	);
 }
 
 function realpath(dir) {

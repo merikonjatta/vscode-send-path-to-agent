@@ -16,6 +16,20 @@ async function herdr(args) {
 	return output?.result ?? null;
 }
 
+async function isRunning() {
+	try {
+		// `status` prints bare JSON, without the envelope herdr() unwraps.
+		let status = await cli.runJson('herdr', ['status', 'server', '--json'], describeError);
+		return Boolean(status?.running);
+	} catch (err) {
+		// A missing herdr means herdr is not in use, unless herdrPath was set to point at one.
+		if (err.code === 'ENOENT' && cli.binary('herdr') === 'herdr') {
+			return false;
+		}
+		throw err;
+	}
+}
+
 async function listAgents() {
 	let result = await herdr(['agent', 'list']);
 	return (result?.agents ?? []).map((agent) => ({
@@ -83,4 +97,4 @@ async function show(agent) {
 	await raiseTerminal(agent.id);
 }
 
-module.exports = { name: 'herdr', listAgents, send, show };
+module.exports = { name: 'herdr', isRunning, listAgents, send, show };
