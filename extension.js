@@ -9,7 +9,7 @@ const rex = require('./rex');
 // vscode-userdata rather than file, but on desktop their fsPath is still the real path.
 let SENDABLE_SCHEMES = ['file', 'vscode-userdata'];
 
-async function backend() {
+async function pickBackend() {
 	let choice = cli.setting('backend');
 	if (choice === 'herdr') {
 		return herdr;
@@ -78,12 +78,12 @@ function activeFile() {
 
 // Returns { backend, agent, dir } for the agent the path should go to.
 async function findAgent(workspaceRoot) {
-	let target = await backend();
-	let agents = await target.listAgents();
+	let backend = await pickBackend();
+	let agents = await backend.listAgents();
 	if (!agents.length) {
-		throw new Error(`No agents in ${target.name}.`);
+		throw new Error(`No agents in ${backend.name}.`);
 	}
-	return { backend: target, ...pickAgent(agents, workspaceRoot) };
+	return { backend, ...pickAgent(agents, workspaceRoot) };
 }
 
 // Returns the exact text an agent standing in agentDir should receive.
@@ -110,9 +110,9 @@ async function sendPath() {
 			return;
 		}
 
-		let { backend: target, agent, dir } = await findAgent(file.workspaceRoot);
-		await target.send(agent, pathText(file, dir));
-		await target.show(agent);
+		let { backend, agent, dir } = await findAgent(file.workspaceRoot);
+		await backend.send(agent, pathText(file, dir));
+		await backend.show(agent);
 	} catch (err) {
 		vscode.window.showErrorMessage(err.message);
 	}
